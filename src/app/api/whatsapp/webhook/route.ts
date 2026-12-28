@@ -99,6 +99,19 @@ interface WhatsAppMessage {
   /** Present when the customer swipe-replies to one of our messages. */
   context?: { id: string }
   /**
+   * Present when the customer arrives from a Click-to-WhatsApp ad or
+   * Facebook/Instagram post. Carries `ctwa_clid` used by Meta Conversions API
+   * to attribute downstream CRM conversions back to the ad click.
+   */
+  referral?: {
+    source_url?: string
+    source_id?: string
+    source_type?: string
+    body?: string
+    headline?: string
+    ctwa_clid?: string
+  }
+  /**
    * Why Meta could not hand this message over. Set on a `type:
    * 'unsupported'` delivery — a view-once photo, a poll, a disappearing
    * message, or anything sent from an old or unofficial WhatsApp build.
@@ -627,6 +640,11 @@ async function processMessage(
   )
   if (!contactOutcome) return
   const contactRecord = contactOutcome.contact
+
+  // Capture Click-to-WhatsApp ad attribution when present on the inbound message.
+  if (message.referral?.ctwa_clid || message.referral?.source_id) {
+    await captureCtwaReferral(contactRecord.id, message.referral)
+  }
 
   // Find or create conversation
   const convResult = await findOrCreateConversation(
@@ -1239,6 +1257,29 @@ async function findContactByWaUserId(
     return null
   }
   return data ?? null
+}
+
+async function captureCtwaReferral(
+  contactId: string,
+  referral: NonNullable<WhatsAppMessage['referral']>
+): Promise<void> {
+  const patch: Record<string, unknown> = {
+    ctwa_captured_at: new Date().toISOString(),
+  }
+  if (referral.ctwa_clid) patch.ctwa_clid = referral.ctwa_clid
+  if (referral.source_id) patch.ctwa_source_id = referral.source_id
+  if (referral.source_type) patch.ctwa_source_type = referral.source_type
+  if (referral.source_url) patch.ctwa_source_url = referral.source_url
+  if (referral.headline) patch.ctwa_headline = referral.headline
+
+  const { error } = await supabaseAdmin()
+    .from('contacts')
+    .update(patch)
+    .eq('id', contactId)
+
+  if (error) {
+    console.error('[webhook] ctwa referral capture failed:', error.message)
+  }
 }
 
 /**

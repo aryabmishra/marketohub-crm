@@ -230,7 +230,17 @@ export default function PipelinesPage() {
       if (error) {
         toast.error(t("toastFailedMoveDeal"));
         refreshDeals();
+        return;
       }
+      fetch("/api/meta/capi/dispatch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "deal",
+          dealId,
+          newStageId,
+        }),
+      }).catch(() => {});
     },
     [supabase, refreshDeals, t],
   );

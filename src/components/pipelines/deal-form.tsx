@@ -202,6 +202,7 @@ export function DealForm({
     };
 
     if (deal) {
+      const stageChanged = deal.stage_id !== stageId;
       const { error } = await supabase
         .from("deals")
         .update(payload)
@@ -210,6 +211,17 @@ export function DealForm({
         toast.error(t("toastFailedSave"));
         setSaving(false);
         return;
+      }
+      if (stageChanged) {
+        fetch("/api/meta/capi/dispatch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "deal",
+            dealId: deal.id,
+            newStageId: stageId,
+          }),
+        }).catch(() => {});
       }
     } else {
       const {
@@ -226,13 +238,26 @@ export function DealForm({
         setSaving(false);
         return;
       }
-      const { error } = await supabase
+      const { data: createdDeal, error } = await supabase
         .from("deals")
-        .insert({ ...payload, user_id: user.id, account_id: accountId, status: "open" });
+        .insert({ ...payload, user_id: user.id, account_id: accountId, status: "open" })
+        .select("id")
+        .single();
       if (error) {
         toast.error(t("toastFailedCreate"));
         setSaving(false);
         return;
+      }
+      if (createdDeal?.id) {
+        fetch("/api/meta/capi/dispatch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "deal",
+            dealId: createdDeal.id,
+            newStageId: stageId,
+          }),
+        }).catch(() => {});
       }
     }
 
@@ -253,6 +278,17 @@ export function DealForm({
     if (error) {
       toast.error(t("toastFailedStatus"));
       return;
+    }
+    if (status === "won") {
+      fetch("/api/meta/capi/dispatch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "deal",
+          dealId: deal.id,
+          newStatus: status,
+        }),
+      }).catch(() => {});
     }
     toast.success(
       status === "won" ? t("toastMarkedWon") : status === "lost" ? t("toastMarkedLost") : t("toastReopened"),

@@ -94,6 +94,9 @@ function LoginPageInner() {
               <MessageSquare className="h-6 w-6 text-primary" />
             )}
           </div>
+          <span className="mb-1 text-xs font-semibold uppercase tracking-wider text-primary">
+            MarketoHub
+          </span>
           <CardTitle className="text-xl text-foreground">
             {inviteToken ? t('titleAccept') : t('titleWelcome')}
           </CardTitle>
