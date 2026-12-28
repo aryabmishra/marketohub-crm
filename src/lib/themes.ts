@@ -14,6 +14,7 @@
  */
 
 export const THEME_IDS = [
+  "marketohub",
   "violet",
   "emerald",
   "cobalt",
@@ -23,7 +24,7 @@ export const THEME_IDS = [
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const DEFAULT_THEME: ThemeId = "violet";
+export const DEFAULT_THEME: ThemeId = "marketohub";
 
 export const STORAGE_KEY = "wacrm.theme";
 
@@ -67,6 +68,12 @@ export interface ThemeMeta {
 }
 
 export const THEMES: ReadonlyArray<ThemeMeta> = [
+  {
+    id: "marketohub",
+    name: "MarketoHub",
+    tagline: "Signature magenta-to-indigo brand palette.",
+    swatch: "#D10056",
+  },
   {
     id: "violet",
     name: "Violet",
